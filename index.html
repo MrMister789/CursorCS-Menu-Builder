@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CursorCs Menu Builder</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▦</span>
+      <span>CursorCs Menu Builder</span>
+    </div>
+    <div class="topbar-fields">
+      <label>
+        <span>Menu name</span>
+        <input id="menuName" type="text" value="roblox" />
+      </label>
+      <label>
+        <span>ItemsAdder namespace</span>
+        <input id="iaNamespace" type="text" value="roblox" />
+      </label>
+      <label>
+        <span>Group (optional)</span>
+        <input id="menuGroup" type="text" placeholder="ex: marketplace" />
+      </label>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnNew" class="btn btn-ghost">New</button>
+      <button id="btnSaveProject" class="btn btn-ghost">Save project</button>
+      <button id="btnLoadProject" class="btn btn-ghost">Load project</button>
+      <input type="file" id="loadProjectInput" accept=".json" hidden />
+      <button id="btnExport" class="btn btn-primary">Export ZIP</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar sidebar-left">
+      <section class="panel">
+        <h2>Add element</h2>
+        <div class="palette">
+          <button class="palette-item" data-add="text">
+            <span class="icon">T</span>
+            <span>Text</span>
+          </button>
+          <button class="palette-item" data-add="image">
+            <span class="icon">🖼</span>
+            <span>Image</span>
+          </button>
+          <button class="palette-item" data-add="placeholder">
+            <span class="icon">{}</span>
+            <span>Placeholder</span>
+          </button>
+          <button class="palette-item" data-add="clickable">
+            <span class="icon">▭</span>
+            <span>Clickable area</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Import image</h2>
+        <p class="help">Imported images are added to the ItemsAdder pack and can be referenced by holograms.</p>
+        <input type="file" id="imageUpload" accept="image/png,image/jpeg" multiple />
+        <div id="imageLibrary" class="image-library"></div>
+      </section>
+
+      <section class="panel grow">
+        <h2>Menu elements</h2>
+        <div id="elementList" class="element-list"></div>
+      </section>
+    </aside>
+
+    <section class="canvas-wrap">
+      <div class="canvas-toolbar">
+        <div class="toolbar-group">
+          <button id="zoomOut" class="btn btn-ghost">−</button>
+          <span id="zoomLabel">100%</span>
+          <button id="zoomIn" class="btn btn-ghost">+</button>
+          <button id="zoomReset" class="btn btn-ghost">Reset</button>
+        </div>
+        <div class="toolbar-group">
+          <label class="check" style="gap:6px;">
+            Aspect ratio
+            <select id="aspectSelect">
+              <option value="16:9">16:9</option>
+              <option value="16:10">16:10</option>
+              <option value="21:9">21:9</option>
+              <option value="4:3">4:3</option>
+              <option value="5:4">5:4</option>
+            </select>
+          </label>
+          <label class="check" style="gap:6px;">
+            FOV
+            <input type="number" id="fovInput" min="30" max="170" step="1" value="70" style="width:56px;padding:3px 6px;border-radius:4px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-size:11px;" />
+          </label>
+          <label class="check" style="gap:6px;" title="camera.distance from CursorCs config.yml (default: 10)">
+            Cam dist
+            <input type="number" id="camDistInput" min="1" max="50" step="0.5" value="10" style="width:56px;padding:3px 6px;border-radius:4px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-size:11px;" />
+          </label>
+          <label class="check" style="gap:6px;" title="Visual size multiplier for images (calibration)">
+            Size ×
+            <input type="number" id="sizeCalInput" min="0.1" max="20" step="0.1" value="1.0" style="width:56px;padding:3px 6px;border-radius:4px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-size:11px;" />
+          </label>
+          <label class="check" style="gap:6px;" title="cursor.maxOffset.x from config.yml — horizontal cursor reach">
+            maxX
+            <input type="number" id="maxOffsetXInput" min="0.1" max="10" step="0.01" value="2.72" style="width:56px;padding:3px 6px;border-radius:4px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-size:11px;" />
+          </label>
+          <label class="check" style="gap:6px;" title="cursor.maxOffset.y from config.yml — vertical cursor reach">
+            maxY
+            <input type="number" id="maxOffsetYInput" min="0.1" max="10" step="0.01" value="0.5" style="width:56px;padding:3px 6px;border-radius:4px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-size:11px;" />
+          </label>
+          <label class="check" title="Display the area reachable by the cursor">
+            <input type="checkbox" id="showReachableChk" checked /> Reachable area
+          </label>
+          <button id="previewFov" class="btn btn-ghost" title="Preview at multiple FOV values">Multi-FOV preview</button>
+        </div>
+        <div class="toolbar-group">
+          <label class="check">
+            <input type="checkbox" id="showGrid" checked /> Grid
+          </label>
+          <label class="check">
+            <input type="checkbox" id="showCoords" checked /> Axes
+          </label>
+          <label class="check">
+            <input type="checkbox" id="snapGrid" /> Snap
+          </label>
+        </div>
+        <div class="toolbar-group">
+          <span class="hint">scale 1.0 = full screen • Drag to move</span>
+        </div>
+      </div>
+
+      <div id="canvas" class="canvas">
+        <div id="canvasInner" class="canvas-inner">
+          <div class="canvas-axis canvas-axis-x"></div>
+          <div class="canvas-axis canvas-axis-y"></div>
+          <div id="canvasGrid" class="canvas-grid"></div>
+          <div id="reachableZone" class="reachable-zone"></div>
+          <div id="canvasElements" class="canvas-elements"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar sidebar-right">
+      <section class="panel grow">
+        <h2>Properties</h2>
+        <div id="propertiesPanel" class="properties">
+          <p class="empty">Select an element to edit its properties.</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="yaml.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
